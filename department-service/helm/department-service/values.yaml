@@ -1,0 +1,24 @@
+replicaCount: 2
+
+image:
+  repository: department-service
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8082
+
+app:
+  name: department-service
+  port: 8082
+
+dapr:
+  enabled: "true"
+  appId: department-service
+  appPort: "8082"
+
+config:
+  springApplicationName: department-service
+  serverPort: "8082"
+  managementEndpoints: "health,info"

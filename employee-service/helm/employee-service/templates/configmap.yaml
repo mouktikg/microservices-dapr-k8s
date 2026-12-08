@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "microservice.fullname" . }}-config
+  labels:
+    app.kubernetes.io/name: {{ include "microservice.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  SPRING_APPLICATION_NAME: {{ .Values.config.springApplicationName | quote }}
+  SERVER_PORT: {{ .Values.config.serverPort | quote }}
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: {{ .Values.config.managementEndpoints | quote }}

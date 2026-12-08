@@ -1,0 +1,6 @@
+apiVersion: v2
+name: department-service
+description: Helm chart for the department-service Spring Boot microservice with Dapr sidecar injection
+type: application
+version: 0.1.0
+appVersion: "0.0.1"
