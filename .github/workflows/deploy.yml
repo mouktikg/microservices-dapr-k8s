@@ -1,0 +1,49 @@
+name: Deploy Microservices to Kubernetes
+
+on:
+  workflow_call:
+
+jobs:
+  deploy:
+    name: Deploy to Docker Desktop Kubernetes
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 15
+
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Verify Kubernetes Connection
+        shell: pwsh
+        run: |
+          kubectl config use-context docker-desktop
+          kubectl get nodes
+          kubectl get namespace microservices
+
+      - name: Deploy Employee Service
+        shell: pwsh
+        run: |
+          helm upgrade --install employee-service `
+            ./employee-service/helm/employee-service `
+            --namespace microservices `
+            --set-string image.tag=$env:IMAGE_TAG `
+            --wait --timeout 5m
+
+      - name: Deploy Department Service
+        shell: pwsh
+        run: |
+          helm upgrade --install department-service `
+            ./department-service/helm/department-service `
+            --namespace microservices `
+            --set-string image.tag=$env:IMAGE_TAG `
+            --wait --timeout 5m
+
+      - name: Verify Deployment
+        shell: pwsh
+        run: |
+          kubectl rollout status deployment/employee-service-employee-service -n microservices --timeout=180s
+          kubectl rollout status deployment/department-service-department-service -n microservices --timeout=180s
+          kubectl get pods -n microservices -o wide

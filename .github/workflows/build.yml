@@ -105,3 +105,14 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository_owner }}/department-service:latest
             ghcr.io/${{ github.repository_owner }}/department-service:${{ github.sha }}
+
+  # ==================================
+  # JOB 3: DEPLOY TO KUBERNETES
+  # ==================================
+  deploy:
+    name: Deploy Microservices
+    needs: docker
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
