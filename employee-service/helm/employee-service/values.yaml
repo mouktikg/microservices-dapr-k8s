@@ -1,8 +1,8 @@
 replicaCount: 2
 
 image:
-  repository: employee-service
-  tag: "1.0"
+  repository: ghcr.io/mouktikg/employee-service
+  tag: "latest"
   pullPolicy: IfNotPresent
 
 service:
