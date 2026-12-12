@@ -19,7 +19,7 @@ public class EmployeeController {
         return Map.of(
                 "service", "employee-service",
                 "employees", new Object[] {
-                        Map.of("id", 1, "name", "Amit", "departmentId", 101),
+                        Map.of("id", 1, "name", "Amrit", "departmentId", 101),
                         Map.of("id", 2, "name", "Priya", "departmentId", 102)
                 }
         );
