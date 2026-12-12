@@ -25,21 +25,21 @@ jobs:
 
       - name: Deploy Employee Service
         shell: cmd
-        run: |
-          helm upgrade --install employee-service `
-            ./employee-service/helm/employee-service `
-            --namespace microservices `
-            --set-string image.tag=$env:IMAGE_TAG `
-            --wait --timeout 5m
+        run: >-
+          helm upgrade --install employee-service
+          ./employee-service/helm/employee-service
+          --namespace microservices
+          --set-string image.tag=${{ github.sha }}
+          --wait --timeout 5m
 
       - name: Deploy Department Service
         shell: cmd
-        run: |
-          helm upgrade --install department-service `
-            ./department-service/helm/department-service `
-            --namespace microservices `
-            --set-string image.tag=$env:IMAGE_TAG `
-            --wait --timeout 5m
+        run: >-
+          helm upgrade --install department-service
+          ./department-service/helm/department-service
+          --namespace microservices
+          --set-string image.tag=${{ github.sha }}
+          --wait --timeout 5m
 
       - name: Verify Deployment
         shell: cmd
