@@ -1,0 +1,23 @@
+
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: department-kafka-pubsub
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+    - name: brokers
+      value: "host.docker.internal:29092,host.docker.internal:39092,host.docker.internal:49092"
+
+    - name: authType
+      value: "none"
+
+    - name: disableTls
+      value: "true"
+
+    - name: consumerGroup
+      value: "department-service"
+scopes:
+  - department-service
