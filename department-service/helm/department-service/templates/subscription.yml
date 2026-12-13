@@ -4,10 +4,12 @@ kind: Subscription
 metadata:
   name: employee-events-subscription
   namespace: {{ .Release.Namespace }}
+
 spec:
   pubsubname: department-kafka-pubsub
   topic: employee-events
   routes:
     default: /events/employees
-  scopes:
-    - department-service
+
+scopes:
+  - department-service
