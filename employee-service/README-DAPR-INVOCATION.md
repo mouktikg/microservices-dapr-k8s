@@ -31,7 +31,7 @@ Deploy Department Service before Employee Service so the target app ID is availa
 Port-forward Employee Service in one terminal:
 
 ```powershell
-kubectl port-forward svc/employee-service 8081:8081 -n microservices
+kubectl port-forward svc/employee-service-employee-service 8081:8081 -n microservices
 ```
 
 In another terminal:

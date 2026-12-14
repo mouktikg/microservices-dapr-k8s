@@ -1,13 +1,19 @@
 
 package com.demo.employee;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClientException;
 
 import java.util.Map;
 
 @RestController
 public class EmployeeController {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(EmployeeController.class);
 
     private final DepartmentDaprClient departmentDaprClient;
     private final EmployeeEventPublisher employeeEventPublisher;
@@ -33,13 +39,22 @@ public class EmployeeController {
     // Existing synchronous Dapr invocation
     @GetMapping("/employees/department")
     public Map<String, Object> getEmployeesWithDepartments() {
-        Map<String, Object> departments =
-                departmentDaprClient.getDepartments();
+        Map<String, Object> departments = null;
+
+        // Employees are still useful without departments, so don't fail the call
+        try {
+            departments = departmentDaprClient.getDepartments();
+        } catch (RestClientException e) {
+            log.warn("department-service unavailable, returning employees only: {}",
+                    e.getMessage());
+        }
 
         return Map.of(
                 "service", "employee-service",
                 "employees", getEmployees().get("employees"),
-                "departmentServiceResponse", departments
+                "departmentsAvailable", departments != null,
+                "departmentServiceResponse",
+                departments != null ? departments : Map.of()
         );
     }
 

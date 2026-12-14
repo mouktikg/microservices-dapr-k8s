@@ -1,0 +1,46 @@
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: employee-resiliency
+  namespace: {{ .Release.Namespace }}
+scopes:
+  - employee-service
+spec:
+  policies:
+    # Timeouts apply to each attempt, not to all retries together
+    timeouts:
+      invokeTimeout: 2s
+      publishTimeout: 5s
+    retries:
+      invokeRetry:
+        policy: constant
+        duration: 500ms
+        maxRetries: 3
+        matching:
+          httpStatusCodes: "429,500-599"
+      publishRetry:
+        policy: constant
+        duration: 1s
+        maxRetries: 2
+    circuitBreakers:
+      # Opens after 5 consecutive failures, then tries one request after 15s
+      invokeBreaker:
+        maxRequests: 1
+        timeout: 15s
+        trip: consecutiveFailures >= 5
+      publishBreaker:
+        maxRequests: 1
+        timeout: 15s
+        trip: consecutiveFailures >= 5
+  targets:
+    apps:
+      department-service:
+        timeout: invokeTimeout
+        retry: invokeRetry
+        circuitBreaker: invokeBreaker
+    components:
+      employee-kafka-pubsub:
+        outbound:
+          timeout: publishTimeout
+          retry: publishRetry
+          circuitBreaker: publishBreaker

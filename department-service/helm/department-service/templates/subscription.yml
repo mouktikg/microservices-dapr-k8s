@@ -8,6 +8,8 @@ metadata:
 spec:
   pubsubname: department-kafka-pubsub
   topic: employee-events
+  # Keeps events that still fail after the retries in resiliency.yml
+  deadLetterTopic: dlq
   routes:
     default: /events/employees
 

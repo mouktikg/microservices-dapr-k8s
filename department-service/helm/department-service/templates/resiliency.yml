@@ -1,0 +1,21 @@
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: department-resiliency
+  namespace: {{ .Release.Namespace }}
+scopes:
+  - department-service
+spec:
+  policies:
+    retries:
+      # About 25s in total: long enough for a brief app restart.
+      # After the last retry the event goes to the dead-letter topic.
+      eventRetry:
+        policy: exponential
+        maxInterval: 10s
+        maxRetries: 3
+  targets:
+    components:
+      department-kafka-pubsub:
+        inbound:
+          retry: eventRetry
