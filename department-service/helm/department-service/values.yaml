@@ -21,4 +21,4 @@ dapr:
 config:
   springApplicationName: department-service
   serverPort: "8082"
-  managementEndpoints: "health,info"
+  managementEndpoints: "health,info,prometheus"

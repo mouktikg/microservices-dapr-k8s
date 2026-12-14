@@ -1,6 +1,7 @@
 package com.demo.employee;
 
 import com.sun.net.httpserver.HttpServer;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -41,6 +43,9 @@ class EmployeeResiliencyTests {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private MeterRegistry registry;
+
     @DynamicPropertySource
     static void sidecarPort(DynamicPropertyRegistry registry) {
         registry.add("dapr.http.port", () -> sidecar.getAddress().getPort());
@@ -60,13 +65,17 @@ class EmployeeResiliencyTests {
 
     @Test
     void publishSucceeds() throws Exception {
+        double before = count("employee.events.published", "success");
         createEmployee().andExpect(status().isAccepted());
+        assertEquals(before + 1, count("employee.events.published", "success"));
     }
 
     @Test
     void publishFailureReturns503() throws Exception {
+        double before = count("employee.events.published", "failure");
         sidecarStatus = 500;
         createEmployee().andExpect(status().isServiceUnavailable());
+        assertEquals(before + 1, count("employee.events.published", "failure"));
     }
 
     @Test
@@ -86,14 +95,20 @@ class EmployeeResiliencyTests {
 
     @Test
     void employeesAreReturnedWhenDepartmentServiceFails() throws Exception {
+        double before = count("employee.department.lookups", "fallback");
         sidecarStatus = 500;
         expectEmployeesOnly();
+        assertEquals(before + 1, count("employee.department.lookups", "fallback"));
     }
 
     @Test
     void employeesAreReturnedWhenDepartmentServiceHangs() throws Exception {
         sidecarDelayMs = 2000;
         expectEmployeesOnly();
+    }
+
+    private double count(String metric, String result) {
+        return registry.get(metric).tag("result", result).counter().count();
     }
 
     private void expectEmployeesOnly() throws Exception {

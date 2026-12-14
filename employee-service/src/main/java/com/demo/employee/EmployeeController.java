@@ -1,6 +1,8 @@
 
 package com.demo.employee;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -17,12 +19,23 @@ public class EmployeeController {
 
     private final DepartmentDaprClient departmentDaprClient;
     private final EmployeeEventPublisher employeeEventPublisher;
+    private final Counter lookups;
+    private final Counter fallbacks;
 
     public EmployeeController(
             DepartmentDaprClient departmentDaprClient,
-            EmployeeEventPublisher employeeEventPublisher) {
+            EmployeeEventPublisher employeeEventPublisher,
+            MeterRegistry registry) {
         this.departmentDaprClient = departmentDaprClient;
         this.employeeEventPublisher = employeeEventPublisher;
+        this.lookups = Counter.builder("employee.department.lookups")
+                .description("Calls to department-service")
+                .tag("result", "success")
+                .register(registry);
+        this.fallbacks = Counter.builder("employee.department.lookups")
+                .description("Calls to department-service")
+                .tag("result", "fallback")
+                .register(registry);
     }
 
     @GetMapping("/employees")
@@ -44,7 +57,10 @@ public class EmployeeController {
         // Employees are still useful without departments, so don't fail the call
         try {
             departments = departmentDaprClient.getDepartments();
+            lookups.increment();
+            log.info("Departments received from department-service");
         } catch (RestClientException e) {
+            fallbacks.increment();
             log.warn("department-service unavailable, returning employees only: {}",
                     e.getMessage());
         }

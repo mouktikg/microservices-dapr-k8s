@@ -1,0 +1,50 @@
+# Values for the prometheus-community/kube-prometheus-stack chart.
+# Kept small for Docker Desktop. See README.md for the install command.
+
+alertmanager:
+  enabled: false
+
+# Docker Desktop doesn't expose these control plane metrics
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    resources:
+      requests:
+        memory: 400Mi
+
+  additionalPodMonitors:
+    - name: microservices
+      namespaceSelector:
+        matchNames:
+          - microservices
+      selector:
+        matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+              - employee-service
+              - department-service
+      podMetricsEndpoints:
+        # Spring Boot
+        - port: http
+          path: /actuator/prometheus
+          interval: 15s
+        # Dapr sidecar
+        - port: dapr-metrics
+          path: /metrics
+          interval: 15s
+
+grafana:
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
