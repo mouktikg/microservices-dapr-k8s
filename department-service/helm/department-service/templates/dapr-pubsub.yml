@@ -1,28 +1,4 @@
-
-apiVersion: dapr.io/v1alpha1
-kind: Component
-metadata:
-  name: department-kafka-pubsub
-  namespace: {{ .Release.Namespace }}
-spec:
-  type: pubsub.kafka
-  version: v1
-  metadata:
-    - name: brokers
-      value: "host.docker.internal:29092,host.docker.internal:39092,host.docker.internal:49092"
-
-    - name: authType
-      value: "none"
-
-    - name: disableTls
-      value: "true"
-
-    - name: consumerGroup
-      value: "department-service"
-
-    # With no committed offset, start from the oldest event so none are skipped
-    - name: initialOffset
-      value: "oldest"
-
-scopes:
-  - department-service
+{{- /* Both components come from the department.kafkaPubsub template in _helpers.tpl */}}
+{{ include "department.kafkaPubsub" (dict "root" $ "topic" .Values.kafka.topics.employeeEvents) }}
+---
+{{ include "department.kafkaPubsub" (dict "root" $ "topic" .Values.kafka.topics.employeeTransfers) }}

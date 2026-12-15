@@ -16,6 +16,8 @@ spec:
         maxRetries: 3
   targets:
     components:
-      department-kafka-pubsub:
+      {{- range .Values.kafka.topics }}
+      {{ .pubsub }}:
         inbound:
           retry: eventRetry
+      {{- end }}

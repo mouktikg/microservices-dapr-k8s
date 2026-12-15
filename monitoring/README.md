@@ -47,3 +47,5 @@ Check http://localhost:9090/targets: the `microservices` targets should be UP.
 | `employee_events_consumed_total` | `accepted`, `rejected` |
 
 The two `employee_events_*` counters also have a `topic` label: `employee-events` or `employee-transfers`.
+
+`employee_events_in_flight` is a gauge: the events each department-service pod is processing right now.

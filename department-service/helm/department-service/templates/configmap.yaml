@@ -9,3 +9,4 @@ data:
   SPRING_APPLICATION_NAME: {{ .Values.config.springApplicationName | quote }}
   SERVER_PORT: {{ .Values.config.serverPort | quote }}
   MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: {{ .Values.config.managementEndpoints | quote }}
+  PROCESSING_DELAY: {{ .Values.config.processingDelay | quote }}

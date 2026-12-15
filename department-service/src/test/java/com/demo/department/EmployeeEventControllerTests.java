@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -17,7 +18,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(EmployeeEventController.class)
+@WebMvcTest({EmployeeEventController.class, EmployeeTransferController.class})
+@Import(EventProcessor.class)
 class EmployeeEventControllerTests {
 
     @TestConfiguration
@@ -86,6 +88,13 @@ class EmployeeEventControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DROP"));
         assertEquals(before + 1, consumed("employee-transfers", "rejected"));
+    }
+
+    @Test
+    void nothingIsInFlightAfterProcessing() throws Exception {
+        send("/events/employees", """
+                {"id":3,"name":"Ravi","departmentId":101}""");
+        assertEquals(0, registry.get("employee.events.in.flight").gauge().value());
     }
 
     private double consumed(String topic, String result) {

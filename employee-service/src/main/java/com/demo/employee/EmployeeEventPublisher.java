@@ -54,10 +54,12 @@ public class EmployeeEventPublisher {
                 event.id(), event.fromDepartmentId(), event.toDepartmentId());
     }
 
+    // The employee ID is the Kafka key, so all events for one employee go to the
+    // same partition and are consumed in the order they were published
     private void publish(String topic, int employeeId, Object event) {
         try {
             restClient.post()
-                    .uri(publishUrl + topic)
+                    .uri(publishUrl + topic + "?metadata.partitionKey=" + employeeId)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(event)
                     .retrieve()

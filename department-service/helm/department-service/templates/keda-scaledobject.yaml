@@ -1,0 +1,31 @@
+{{- if .Values.keda.enabled }}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "microservice.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "microservice.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  scaleTargetRef:
+    name: {{ include "microservice.fullname" . }}
+  minReplicaCount: {{ .Values.keda.minReplicas }}
+  maxReplicaCount: {{ .Values.keda.maxReplicas }}
+  pollingInterval: {{ .Values.keda.pollingInterval }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: {{ .Values.keda.scaleDownStabilizationSeconds }}
+  # One trigger per consumer group; the topic with the most lag decides
+  triggers:
+    {{- range .Values.kafka.topics }}
+    - type: kafka
+      metadata:
+        bootstrapServers: {{ $.Values.kafka.brokers | quote }}
+        consumerGroup: {{ .consumerGroup | quote }}
+        topic: {{ .topic | quote }}
+        lagThreshold: {{ $.Values.keda.lagThreshold | quote }}
+        offsetResetPolicy: earliest
+    {{- end }}
+{{- end }}

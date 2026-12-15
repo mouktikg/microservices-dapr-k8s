@@ -1,3 +1,4 @@
+# Used only when keda.enabled is false
 replicaCount: 2
 
 image:
@@ -17,15 +18,39 @@ dapr:
   enabled: "true"
   appId: department-service
   appPort: "8082"
+  # Most events the sidecar hands to the app at once, across all partitions
+  appMaxConcurrency: "4"
 
 config:
   springApplicationName: department-service
   serverPort: "8082"
   managementEndpoints: "health,info,prometheus"
+  # Simulated work per event, for load tests (for example "200ms")
+  processingDelay: "0ms"
 
-# Kafka topics to consume. Each needs a matching handler in the app.
-subscriptions:
-  - topic: employee-events
-    route: /events/employees
-  - topic: employee-transfers
-    route: /events/employee-transfers
+kafka:
+  brokers: "host.docker.internal:29092,host.docker.internal:39092,host.docker.internal:49092"
+  # Each topic gets its own Dapr pub/sub component and Kafka consumer group,
+  # and needs a handler at its route in the app.
+  topics:
+    employeeEvents:
+      topic: employee-events
+      pubsub: employee-events-pubsub
+      consumerGroup: department-employee-events
+      route: /events/employees
+    employeeTransfers:
+      topic: employee-transfers
+      pubsub: employee-transfers-pubsub
+      consumerGroup: department-employee-transfers
+      route: /events/employee-transfers
+
+# Scales the pods on consumer lag. Needs KEDA installed in the cluster.
+keda:
+  enabled: true
+  minReplicas: 2
+  # A topic has 10 partitions: more pods than that would get none
+  maxReplicas: 10
+  # Unprocessed events per pod before another pod is added
+  lagThreshold: "20"
+  pollingInterval: 15
+  scaleDownStabilizationSeconds: 60

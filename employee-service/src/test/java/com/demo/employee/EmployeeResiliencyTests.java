@@ -40,6 +40,7 @@ class EmployeeResiliencyTests {
     private static volatile int sidecarStatus;
     private static volatile long sidecarDelayMs;
     private static volatile String sidecarLastPath;
+    private static volatile String sidecarLastQuery;
 
     @Autowired
     private MockMvc mockMvc;
@@ -69,6 +70,7 @@ class EmployeeResiliencyTests {
         double before = published("employee-events", "success");
         createEmployee().andExpect(status().isAccepted());
         assertEquals(before + 1, published("employee-events", "success"));
+        assertEquals("metadata.partitionKey=3", sidecarLastQuery);
     }
 
     @Test
@@ -92,6 +94,7 @@ class EmployeeResiliencyTests {
         assertEquals(before + 1, published("employee-transfers", "success"));
         assertEquals("/v1.0/publish/employee-kafka-pubsub/employee-transfers",
                 sidecarLastPath);
+        assertEquals("metadata.partitionKey=3", sidecarLastQuery);
     }
 
     @Test
@@ -164,6 +167,7 @@ class EmployeeResiliencyTests {
             server.createContext("/", exchange -> {
                 try (exchange) {
                     sidecarLastPath = exchange.getRequestURI().getPath();
+                    sidecarLastQuery = exchange.getRequestURI().getQuery();
                     exchange.getRequestBody().readAllBytes();
                     Thread.sleep(sidecarDelayMs);
                     byte[] body = "{\"service\":\"department-service\"}"

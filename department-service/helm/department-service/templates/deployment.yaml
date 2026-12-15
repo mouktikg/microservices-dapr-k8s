@@ -6,7 +6,9 @@ metadata:
     app.kubernetes.io/name: {{ include "microservice.name" . }}
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
+  {{- if not .Values.keda.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -25,6 +27,11 @@ spec:
         dapr.io/enabled: {{ .Values.dapr.enabled | quote }}
         dapr.io/app-id: {{ .Values.dapr.appId | quote }}
         dapr.io/app-port: {{ .Values.dapr.appPort | quote }}
+        {{- with .Values.dapr.appMaxConcurrency }}
+        dapr.io/app-max-concurrency: {{ . | quote }}
+        {{- end }}
+        # Restarts the pods when the config changes
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       containers:
         - name: {{ .Chart.Name }}
