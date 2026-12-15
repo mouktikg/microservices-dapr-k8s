@@ -22,3 +22,10 @@ config:
   springApplicationName: department-service
   serverPort: "8082"
   managementEndpoints: "health,info,prometheus"
+
+# Kafka topics to consume. Each needs a matching handler in the app.
+subscriptions:
+  - topic: employee-events
+    route: /events/employees
+  - topic: employee-transfers
+    route: /events/employee-transfers

@@ -45,3 +45,5 @@ Check http://localhost:9090/targets: the `microservices` targets should be UP.
 | `employee_events_published_total` | `success`, `failure` |
 | `employee_department_lookups_total` | `success`, `fallback` |
 | `employee_events_consumed_total` | `accepted`, `rejected` |
+
+The two `employee_events_*` counters also have a `topic` label: `employee-events` or `employee-transfers`.

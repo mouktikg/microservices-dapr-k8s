@@ -36,12 +36,12 @@ class EmployeeEventControllerTests {
 
     @Test
     void validEventSucceeds() throws Exception {
-        double before = consumed("accepted");
+        double before = consumed("employee-events", "accepted");
         send("/events/employees", """
                 {"id":3,"name":"Ravi","departmentId":101}""")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"));
-        assertEquals(before + 1, consumed("accepted"));
+        assertEquals(before + 1, consumed("employee-events", "accepted"));
     }
 
     @ParameterizedTest
@@ -56,16 +56,41 @@ class EmployeeEventControllerTests {
             "null"
     })
     void invalidEventIsDropped(String data) throws Exception {
-        double before = consumed("rejected");
+        double before = consumed("employee-events", "rejected");
         send("/events/employees", data)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DROP"));
-        assertEquals(before + 1, consumed("rejected"));
+        assertEquals(before + 1, consumed("employee-events", "rejected"));
     }
 
-    private double consumed(String result) {
+    @Test
+    void validTransferSucceeds() throws Exception {
+        double before = consumed("employee-transfers", "accepted");
+        send("/events/employee-transfers", """
+                {"id":3,"fromDepartmentId":101,"toDepartmentId":102}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"));
+        assertEquals(before + 1, consumed("employee-transfers", "accepted"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"fromDepartmentId\":101,\"toDepartmentId\":102}",
+            "{\"id\":3,\"toDepartmentId\":102}",
+            "{\"id\":3,\"fromDepartmentId\":101,\"toDepartmentId\":0}",
+            "null"
+    })
+    void invalidTransferIsDropped(String data) throws Exception {
+        double before = consumed("employee-transfers", "rejected");
+        send("/events/employee-transfers", data)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DROP"));
+        assertEquals(before + 1, consumed("employee-transfers", "rejected"));
+    }
+
+    private double consumed(String topic, String result) {
         return registry.get("employee.events.consumed")
-                .tag("result", result).counter().count();
+                .tag("topic", topic).tag("result", result).counter().count();
     }
 
     private ResultActions send(String path, String data) throws Exception {

@@ -89,6 +89,20 @@ public class EmployeeController {
         );
     }
 
+    @PostMapping("/employees/transfers")
+    public ResponseEntity<Map<String, Object>> transferEmployee(
+            @RequestBody EmployeeTransferredEvent transfer) {
+
+        employeeEventPublisher.publishEmployeeTransferred(transfer);
+
+        return ResponseEntity.accepted().body(
+                Map.of(
+                        "message", "Employee transfer event published successfully",
+                        "transfer", transfer
+                )
+        );
+    }
+
     @GetMapping("/employees/health")
     public Map<String, String> health() {
         return Map.of(

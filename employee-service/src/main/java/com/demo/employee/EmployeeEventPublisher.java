@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.time.Duration;
+import java.util.List;
 
 @Component
 public class EmployeeEventPublisher {
@@ -18,45 +19,63 @@ public class EmployeeEventPublisher {
     private static final Logger log =
             LoggerFactory.getLogger(EmployeeEventPublisher.class);
 
+    private static final String CREATED_TOPIC = "employee-events";
+    private static final String TRANSFERRED_TOPIC = "employee-transfers";
+
     private final RestClient restClient;
-    private final String daprHttpPort;
-    private final Counter published;
-    private final Counter failed;
+    private final String publishUrl;
+    private final MeterRegistry registry;
 
     public EmployeeEventPublisher(
             @Value("${dapr.http.port:3500}") String daprHttpPort,
             @Value("${dapr.publish.read-timeout:20s}") Duration readTimeout,
             MeterRegistry registry) {
         this.restClient = DaprRestClientFactory.create(readTimeout);
-        this.daprHttpPort = daprHttpPort;
-        this.published = Counter.builder("employee.events.published")
-                .description("Employee events sent to Kafka")
-                .tag("result", "success")
-                .register(registry);
-        this.failed = Counter.builder("employee.events.published")
-                .description("Employee events sent to Kafka")
-                .tag("result", "failure")
-                .register(registry);
+        this.publishUrl = "http://localhost:" + daprHttpPort
+                + "/v1.0/publish/employee-kafka-pubsub/";
+        this.registry = registry;
+
+        // Register up front so the counters show as 0 before the first event
+        for (String topic : List.of(CREATED_TOPIC, TRANSFERRED_TOPIC)) {
+            counter(topic, "success");
+            counter(topic, "failure");
+        }
     }
 
     public void publishEmployeeCreated(EmployeeCreatedEvent event) {
+        publish(CREATED_TOPIC, event.id(), event);
+        log.info("Employee event published: id={}, departmentId={}",
+                event.id(), event.departmentId());
+    }
 
+    public void publishEmployeeTransferred(EmployeeTransferredEvent event) {
+        publish(TRANSFERRED_TOPIC, event.id(), event);
+        log.info("Employee transfer published: id={}, fromDepartmentId={}, toDepartmentId={}",
+                event.id(), event.fromDepartmentId(), event.toDepartmentId());
+    }
+
+    private void publish(String topic, int employeeId, Object event) {
         try {
             restClient.post()
-                    .uri("http://localhost:" + daprHttpPort
-                            + "/v1.0/publish/employee-kafka-pubsub/employee-events")
+                    .uri(publishUrl + topic)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(event)
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException e) {
-            failed.increment();
+            counter(topic, "failure").increment();
             throw new EventPublishException(
-                    "Publishing employee " + event.id() + " failed", e);
+                    "Publishing employee " + employeeId + " to " + topic + " failed", e);
         }
 
-        published.increment();
-        log.info("Employee event published: id={}, departmentId={}",
-                event.id(), event.departmentId());
+        counter(topic, "success").increment();
+    }
+
+    private Counter counter(String topic, String result) {
+        return Counter.builder("employee.events.published")
+                .description("Employee events sent to Kafka")
+                .tag("topic", topic)
+                .tag("result", result)
+                .register(registry);
     }
 }
