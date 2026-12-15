@@ -6,7 +6,8 @@ image:
   pullPolicy: IfNotPresent
 
 service:
-  type: ClusterIP
+  # Docker Desktop publishes LoadBalancer services on localhost:<port>
+  type: LoadBalancer
   port: 8081
 
 app:
