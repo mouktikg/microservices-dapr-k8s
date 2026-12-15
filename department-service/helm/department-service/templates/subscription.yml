@@ -17,3 +17,4 @@ spec:
 scopes:
   - department-service
 
+{{- end }}
