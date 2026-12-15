@@ -19,13 +19,13 @@ gradle bootRun
 ## Build the container image
 
 ```powershell
+./gradlew build
 docker build -t employee-service:0.0.1 .
 ```
 
-The Dockerfile uses a Java 26 build stage and Java 26 runtime stage.
-Confirm the `gradle:9.9.3-jdk26` image is available in your Docker environment
-before building. If Docker cannot pull that tag, we can adjust the build image
-to an available Java 26 Gradle image.
+The image only copies in `build/libs/app.jar`, so build the jar with Gradle first.
+In CI the image job reuses the jar from the build job, so dependencies are
+downloaded once and use the Gradle cache.
 
 ## Deploy with Helm
 
