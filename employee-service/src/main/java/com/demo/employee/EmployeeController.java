@@ -57,7 +57,7 @@ public class EmployeeController {
         try {
             departments = departmentDaprClient.getDepartments();
             lookups.increment();
-            log.info("Departments received from department-service");
+            log.info("Departments received from department-service ");
         } catch (DepartmentUnavailableException e) {
             fallbacks.increment();
             log.warn("department-service unavailable, returning employees only: {}",
