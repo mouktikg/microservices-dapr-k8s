@@ -33,6 +33,8 @@ spec:
         # Restarts the pods when the config changes
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
+      # Allowed to read the Secret in secrets.name (dapr-secretstore.yml)
+      serviceAccountName: {{ include "microservice.fullname" . }}
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

@@ -28,6 +28,12 @@ config:
   # Simulated work per event, for load tests (for example "200ms")
   processingDelay: "0ms"
 
+# Kubernetes Secret the app reads through Dapr. Helm does not create the
+# Secret itself, so its values stay out of the chart (see README-DEPLOYMENT.md).
+secrets:
+  store: department-secretstore
+  name: department-service-secrets
+
 kafka:
   brokers: "host.docker.internal:29092,host.docker.internal:39092,host.docker.internal:49092"
   # Each topic gets its own Dapr pub/sub component and Kafka consumer group,

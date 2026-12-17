@@ -10,3 +10,5 @@ data:
   SERVER_PORT: {{ .Values.config.serverPort | quote }}
   MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: {{ .Values.config.managementEndpoints | quote }}
   PROCESSING_DELAY: {{ .Values.config.processingDelay | quote }}
+  DAPR_SECRET_STORE: {{ .Values.secrets.store | quote }}
+  DAPR_SECRET_NAME: {{ .Values.secrets.name | quote }}
