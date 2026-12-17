@@ -7,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestClientException;
 
 import java.util.Map;
 
@@ -59,7 +58,7 @@ public class EmployeeController {
             departments = departmentDaprClient.getDepartments();
             lookups.increment();
             log.info("Departments received from department-service");
-        } catch (RestClientException e) {
+        } catch (DepartmentUnavailableException e) {
             fallbacks.increment();
             log.warn("department-service unavailable, returning employees only: {}",
                     e.getMessage());

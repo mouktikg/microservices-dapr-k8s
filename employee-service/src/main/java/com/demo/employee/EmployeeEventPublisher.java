@@ -1,17 +1,16 @@
 package com.demo.employee;
 
+import io.dapr.client.DaprClient;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 @Component
 public class EmployeeEventPublisher {
@@ -21,18 +20,18 @@ public class EmployeeEventPublisher {
 
     private static final String CREATED_TOPIC = "employee-events";
     private static final String TRANSFERRED_TOPIC = "employee-transfers";
+    static final String PUBSUB = "employee-kafka-pubsub";
 
-    private final RestClient restClient;
-    private final String publishUrl;
+    private final DaprClient dapr;
+    private final Duration timeout;
     private final MeterRegistry registry;
 
     public EmployeeEventPublisher(
-            @Value("${dapr.http.port:3500}") String daprHttpPort,
-            @Value("${dapr.publish.read-timeout:20s}") Duration readTimeout,
+            DaprClient dapr,
+            @Value("${dapr.publish.timeout:20s}") Duration timeout,
             MeterRegistry registry) {
-        this.restClient = DaprRestClientFactory.create(readTimeout);
-        this.publishUrl = "http://localhost:" + daprHttpPort
-                + "/v1.0/publish/employee-kafka-pubsub/";
+        this.dapr = dapr;
+        this.timeout = timeout;
         this.registry = registry;
 
         // Register up front so the counters show as 0 before the first event
@@ -58,13 +57,12 @@ public class EmployeeEventPublisher {
     // same partition and are consumed in the order they were published
     private void publish(String topic, int employeeId, Object event) {
         try {
-            restClient.post()
-                    .uri(publishUrl + topic + "?metadata.partitionKey=" + employeeId)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(event)
-                    .retrieve()
-                    .toBodilessEntity();
-        } catch (RestClientException e) {
+            // The SDK sends the event as JSON
+            dapr.publishEvent(PUBSUB, topic, event,
+                            Map.of("partitionKey", String.valueOf(employeeId)))
+                    .timeout(timeout)
+                    .block();
+        } catch (RuntimeException e) {
             counter(topic, "failure").increment();
             throw new EventPublishException(
                     "Publishing employee " + employeeId + " to " + topic + " failed", e);

@@ -12,11 +12,16 @@ The Employee Service now contains an actual Dapr service-invocation client.
 
 ## Dapr invocation URL used by the code
 
+The code uses the Dapr Java SDK (`DaprClient.invokeHttpClient("department-service")`),
+which builds this URL itself:
+
 ```text
 http://localhost:3500/v1.0/invoke/department-service/method/departments
 ```
 
-The HTTP port defaults to 3500 and can be overridden with `DAPR_HTTP_PORT`.
+The port is not in the code. The SDK reads `DAPR_HTTP_PORT` and `DAPR_GRPC_PORT`,
+which Dapr sets in every pod with a sidecar, and falls back to 3500 and 50001.
+Event publishing (`DaprClient.publishEvent`) goes to the sidecar over gRPC.
 
 ## Kubernetes deployment
 
