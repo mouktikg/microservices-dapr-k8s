@@ -1,8 +1,11 @@
 package com.demo.department;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -10,6 +13,7 @@ import java.util.Map;
 
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -17,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(SecretCheckController.class)
+@ExtendWith(OutputCaptureExtension.class)
 class SecretCheckControllerTests {
 
     @Autowired
@@ -39,12 +44,13 @@ class SecretCheckControllerTests {
     }
 
     @Test
-    void sidecarErrorGives503() throws Exception {
+    void sidecarErrorGives503AndLogsTheCause(CapturedOutput output) throws Exception {
         when(secretClient.getSecret("department-service-secrets"))
                 .thenThrow(new SecretReadException("Reading secret failed",
                         new IllegalStateException("Connection refused")));
 
         mockMvc.perform(get("/departments/secret-check"))
                 .andExpect(status().isServiceUnavailable());
+        assertThat(output).contains("IllegalStateException: Connection refused");
     }
 }
