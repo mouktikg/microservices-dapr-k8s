@@ -1,6 +1,7 @@
 package com.demo.employee.workflow;
 
 import io.dapr.workflows.client.DaprWorkflowClient;
+import io.dapr.workflows.client.WorkflowFailureDetails;
 import io.dapr.workflows.client.WorkflowRuntimeStatus;
 import io.dapr.workflows.client.WorkflowState;
 import org.junit.jupiter.api.Test;
@@ -73,6 +74,37 @@ class OnboardingControllerTests {
         approve("wf-1").andExpect(status().isConflict());
 
         verify(workflows, never()).raiseEvent(any(), any(), any());
+    }
+
+    @Test
+    void completedWorkflowHasResultAndNoFailure() throws Exception {
+        WorkflowState state = state(WorkflowRuntimeStatus.COMPLETED);
+        when(state.isCompleted()).thenReturn(true);
+        when(state.readOutputAs(OnboardingResult.class))
+                .thenReturn(OnboardingResult.rejected("Department 999 does not exist"));
+        WorkflowFailureDetails empty = mock(WorkflowFailureDetails.class);
+        when(empty.getErrorMessage()).thenReturn("");
+        when(state.getFailureDetails()).thenReturn(empty);
+        when(workflows.getWorkflowState("wf-1", true)).thenReturn(state);
+
+        mockMvc.perform(get("/employees/onboarding/wf-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.outcome").value("REJECTED"))
+                .andExpect(jsonPath("$.failure").doesNotExist());
+    }
+
+    @Test
+    void failedWorkflowShowsError() throws Exception {
+        WorkflowState state = state(WorkflowRuntimeStatus.FAILED);
+        WorkflowFailureDetails failure = mock(WorkflowFailureDetails.class);
+        when(failure.getErrorMessage()).thenReturn("department-service answered 500");
+        when(state.getFailureDetails()).thenReturn(failure);
+        when(workflows.getWorkflowState("wf-1", true)).thenReturn(state);
+
+        mockMvc.perform(get("/employees/onboarding/wf-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.runtimeStatus").value("FAILED"))
+                .andExpect(jsonPath("$.failure").value("department-service answered 500"));
     }
 
     @Test

@@ -67,8 +67,11 @@ public class OnboardingController {
         if (state.isCompleted()) {
             body.put("result", state.readOutputAs(OnboardingResult.class));
         }
-        if (state.getFailureDetails() != null) {
-            body.put("failure", state.getFailureDetails().getErrorMessage());
+        // The SDK returns empty failure details for workflows that did not fail
+        var failure = state.getFailureDetails();
+        if (failure != null && failure.getErrorMessage() != null
+                && !failure.getErrorMessage().isBlank()) {
+            body.put("failure", failure.getErrorMessage());
         }
         return ResponseEntity.ok(body);
     }
