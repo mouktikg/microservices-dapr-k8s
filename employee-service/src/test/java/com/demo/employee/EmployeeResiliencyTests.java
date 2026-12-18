@@ -43,7 +43,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = {
         "dapr.invoke.timeout=500ms",
-        "dapr.publish.timeout=500ms"
+        "dapr.publish.timeout=500ms",
+        "dapr.workflow.enabled=false"
 })
 @AutoConfigureMockMvc
 class EmployeeResiliencyTests {

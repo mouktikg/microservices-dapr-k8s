@@ -19,6 +19,10 @@ dapr:
   appId: employee-service
   appPort: "8081"
 
+workflow:
+  # The Redis that `dapr init` runs in Docker (container dapr_redis)
+  redisHost: "host.docker.internal:6379"
+
 config:
   springApplicationName: employee-service
   serverPort: "8081"

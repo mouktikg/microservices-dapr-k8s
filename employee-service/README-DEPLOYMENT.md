@@ -40,3 +40,6 @@ Application port: 8081
 Replicas: 2 (configured in `helm/employee-service/values.yaml`)
 Dapr app ID: `employee-service`
 \n\n## Dapr service invocation\n\nEmployee Service exposes `GET /employees/department`. It invokes the Dapr sidecar at port 3500, targeting the Dapr app ID `department-service` and method `/departments`. Deploy Department Service first. See `README-DAPR-INVOCATION.md` for the request flow and test commands.\n
+## Dapr workflow
+
+`POST /employees/onboarding` starts a durable onboarding workflow (check the department, wait for approval, publish the event). It needs the Redis actor state store in `templates/dapr-statestore.yml`. See `README-DAPR-WORKFLOW.md`.

@@ -23,6 +23,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     // Same version as the Dapr runtime in the cluster
     implementation 'io.dapr:dapr-sdk:1.19.3'
+    // Workflow runtime and client (durable orchestration on top of the sidecar)
+    implementation 'io.dapr:dapr-sdk-workflows:1.19.3'
     runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }

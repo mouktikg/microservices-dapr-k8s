@@ -3,7 +3,7 @@ package com.demo.employee;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
+@SpringBootTest(properties = "dapr.workflow.enabled=false")
 class EmployeeServiceApplicationTests {
 
     @Test
